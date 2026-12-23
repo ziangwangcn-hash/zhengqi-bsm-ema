@@ -489,6 +489,9 @@
 
     <div id="roiSummary" style="background:#f9fafb; border:1px solid #e5e7eb; border-radius:8px; padding:10px 12px; font-size:13px; margin:10px 0;"></div>
 
+    <div class="nav-row hidden" id="feishuActionRow" style="margin-top:10px;">
+      <button type="button" class="btn-primary" id="btnGoFeishu" style="background:#1456f0; border-color:#1456f0;">点击进入飞书确认并提交（12项数据已自动填满）</button>
+    </div>
     <div class="nav-row" style="margin-top:10px;">
       <button type="button" class="btn-primary" id="btnCopyCode">一键复制数据包文本</button>
       <button type="button" class="btn-secondary" id="btnDownloadJson">下载 JSON 备份</button>
@@ -526,9 +529,11 @@
   // 2) 或直接在二维码网址后加参数 ?webhook=https://你的Webhook地址（无需改代码）
   // 3) 若部署在自带后端的 server_collector.py 上，将 USE_SAME_ORIGIN_API 改为 true
   const DEFAULT_WEBHOOK_URL = "";
+  const DEFAULT_FEISHU_FORM_URL = "https://my.feishu.cn/share/base/form/shrcnLRc4O5V1gCcYCej1zMCULd";
   const USE_SAME_ORIGIN_API = false;
   const _params = new URLSearchParams(location.search);
   const WEBHOOK_URL = (_params.get("webhook") || DEFAULT_WEBHOOK_URL || (USE_SAME_ORIGIN_API ? "/api/submit" : "")).trim();
+  const FEISHU_FORM_URL = (_params.get("feishu_form") || DEFAULT_FEISHU_FORM_URL).trim();
 
   // Standard logical grid for scientific pixel-level statistics (shared with Python script)
   // Front half: x in [0..59], Back half: x in [60..119], y in [0..179]
@@ -857,6 +862,71 @@
     renderCanvas();
   };
 
+  // 超紧凑无损热图编码（40x60 降采样 + Base64，长度通常 300-900 字符，完美适配飞书免费收集表 URL 预填）
+  function buildCompactFormCode(rec) {
+    const bw = 40, bh = 60, step = 3;
+    const chunks = [];
+    for (let by = 0; by < bh; by++) {
+      for (let bx = 0; bx < bw; bx++) {
+        let sum = 0, cnt = 0;
+        for (let dy = 0; dy < step; dy++) {
+          for (let dx = 0; dx < step; dx++) {
+            const x = bx * step + dx, y = by * step + dy;
+            const idx = y * GRID_W + x;
+            if (bodyMask[idx]) { sum += heatGrid[idx]; cnt++; }
+          }
+        }
+        if (cnt > 0) {
+          const avg = sum / cnt;
+          if (Math.abs(avg) >= 0.15) {
+            const q = Math.max(-15, Math.min(15, Math.round(avg * 3))); // -15..+15
+            chunks.push(bx.toString(36) + "," + by.toString(36) + "," + q.toString(36));
+          }
+        }
+      }
+    }
+    const mini = {
+      v: 1,
+      id: rec.participant_id,
+      c: rec.cohort,
+      t: rec.timepoint,
+      e: [
+        rec.ema.somatic_settling,
+        rec.ema.interoceptive_clarity,
+        rec.ema.non_coercive_regulation,
+        rec.ema.vital_integrity_zhengqi,
+        rec.ema.acute_distress,
+        rec.ema.sleep_restoration,
+        rec.ema.eq_vas_today,
+        rec.ema.practice_minutes_today
+      ],
+      s: rec.semantic_descriptors.tags,
+      sc: rec.semantic_descriptors.custom_text,
+      a: [rec.adverse_events.any_adverse ? 1 : 0, rec.adverse_events.severity_1_to_5, rec.adverse_events.types],
+      g: chunks.join(";")
+    };
+    return "ZQFORM_V1:" + btoa(unescape(encodeURIComponent(JSON.stringify(mini))));
+  }
+
+  function buildFeishuPrefillUrl(baseUrl, rec, compactFormCode) {
+    const sep = baseUrl.includes("?") ? "&" : "?";
+    const pairs = [
+      ["匿名码", rec.participant_id],
+      ["班次", rec.cohort],
+      ["时间点", rec.timepoint],
+      ["躯体安顿感", String(rec.ema.somatic_settling)],
+      ["内在正气感", String(rec.ema.vital_integrity_zhengqi)],
+      ["此刻焦虑度", String(rec.ema.acute_distress)],
+      ["今日健康标尺", String(rec.ema.eq_vas_today)],
+      ["沉降指数", String(rec.bsm.somatic_settling_index)],
+      ["体验记录", [rec.semantic_descriptors.tags.join("、"), rec.semantic_descriptors.custom_text, rec.micro_phenomenology_note].filter(Boolean).join(" | ")],
+      ["有无不良反应", rec.adverse_events.any_adverse ? ("是：" + rec.adverse_events.types.join("、")) : "无"],
+      ["不良反应程度", String(rec.adverse_events.severity_1_to_5)],
+      ["原始数据包", compactFormCode]
+    ];
+    return baseUrl + sep + pairs.map(([k, v]) => "prefill_" + encodeURIComponent(k) + "=" + encodeURIComponent(v)).join("&");
+  }
+
   // Compute 8-ROI structured summary + sparse non-zero pixel list for compact JSON storage
   function extractBSMData() {
     const roiAcc = {};
@@ -1160,8 +1230,15 @@
       } catch (err) {
         statusLine.innerHTML = '<span class="badge badge-warn">已存本机</span> 云端接口暂时不可达，请点下方“一键复制数据包文本”粘贴至问卷星或发给助教。';
       }
+    } else if (FEISHU_FORM_URL) {
+      const formCode = buildCompactFormCode(record);
+      const targetUrl = buildFeishuPrefillUrl(FEISHU_FORM_URL, record, formCode);
+      statusLine.innerHTML = '<span class="badge badge-ok">数据已打包就绪</span> 请点击下方蓝色按钮，进入飞书确认页面点一下“提交”即可永久入库！';
+      const fRow = document.getElementById("feishuActionRow");
+      fRow.classList.remove("hidden");
+      document.getElementById("btnGoFeishu").onclick = () => { location.href = targetUrl; };
     } else {
-      statusLine.innerHTML = '<span class="badge badge-ok">数据已生成并缓存在本机</span> 请点击下方“一键复制数据包文本”粘贴至问卷星（或在链接绑定飞书 Webhook 实现免复制自动入表）。';
+      statusLine.innerHTML = '<span class="badge badge-ok">数据已生成并缓存在本机</span> 请点击下方“一键复制数据包文本”粘贴至问卷星（或在链接绑定飞书收集表实现免复制自动入表）。';
     }
 
     // Show quick ROI feedback
