@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>正气冥想 · 身体感觉热图与每日体验记录系统</title>
+<style>
+  :root {
+    --bg: #f6f7f8;
+    --card: #ffffff;
+    --ink: #1a1d20;
+    --muted: #5c6570;
+    --line: #dcdfe4;
+    --warm: #d9381e;
+    --warm-soft: #fdebe8;
+    --cool: #1d5fb8;
+    --cool-soft: #e9f1fc;
+    --accent: #1f2937;
+    --ok: #1f6f43;
+    --warn: #b45309;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    font-size: 15px; line-height: 1.55;
+  }
+  .container { max-width: 560px; margin: 0 auto; padding: 14px 12px 48px; }
+  .header {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 16px 16px 14px; margin-bottom: 12px;
+  }
+  .header h1 { margin: 0 0 6px; font-size: 18px; font-weight: 700; letter-spacing: 0.3px; }
+  .header p { margin: 0; font-size: 13px; color: var(--muted); }
+  .step-bar {
+    display: flex; gap: 6px; margin-top: 12px;
+  }
+  .step-pill {
+    flex: 1; text-align: center; font-size: 12px; padding: 5px 4px;
+    border-radius: 6px; background: #eef0f3; color: var(--muted); font-weight: 500;
+  }
+  .step-pill.active { background: var(--accent); color: #fff; }
+  .step-pill.done { background: #e6f4ec; color: var(--ok); }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 16px; margin-bottom: 12px;
+  }
+  .card h2 {
+    margin: 0 0 10px; font-size: 16px; font-weight: 700;
+    padding-bottom: 8px; border-bottom: 1px solid #eceef1;
+  }
+  .field { margin-bottom: 14px; }
+  .field:last-child { margin-bottom: 0; }
+  label.lbl { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  input[type="text"], select, textarea {
+    width: 100%; border: 1px solid #c9cfd7; border-radius: 8px;
+    padding: 10px 12px; font-size: 15px; background: #fff; color: var(--ink);
+    font-family: inherit;
+  }
+  textarea { min-height: 76px; resize: vertical; }
+  input:focus, select:focus, textarea:focus {
+    outline: none; border-color: var(--accent);
+  }
+
+  .radio-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .radio-btn {
+    border: 1px solid #c9cfd7; border-radius: 8px; padding: 10px 10px;
+    background: #fff; text-align: left; cursor: pointer; font-size: 13.5px;
+    transition: all 0.12s;
+  }
+  .radio-btn strong { display: block; font-size: 14px; margin-bottom: 2px; }
+  .radio-btn span { font-size: 11.5px; color: var(--muted); }
+  .radio-btn.selected { border-color: var(--accent); background: #f1f3f6; box-shadow: inset 0 0 0 1px var(--accent); }
+
+  /* EMA Sliders */
+  .slider-item {
+    padding: 11px 0; border-bottom: 1px solid #f0f2f4;
+  }
+  .slider-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .slider-top {
+    display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px;
+  }
+  .slider-title { font-size: 14px; font-weight: 600; }
+  .slider-val {
+    font-size: 15px; font-weight: 700; min-width: 44px; text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  input[type="range"] {
+    width: 100%; height: 6px; -webkit-appearance: none; appearance: none;
+    background: #e1e5ea; border-radius: 3px; outline: none; margin: 8px 0;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 24px; height: 24px;
+    border-radius: 50%; background: var(--accent); border: 2px solid #fff;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.3); cursor: pointer;
+  }
+  .slider-anchors {
+    display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted);
+  }
+
+  /* BSM Canvas Toolbar & Area */
+  .bsm-legend {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;
+    font-size: 12.5px;
+  }
+  .legend-box {
+    padding: 8px 10px; border-radius: 8px; border: 1px solid transparent;
+  }
+  .legend-warm { background: var(--warm-soft); border-color: #f4c6be; color: #8c2211; }
+  .legend-cool { background: var(--cool-soft); border-color: #c2d9f7; color: #123c77; }
+
+  .toolbar {
+    display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; align-items: center;
+  }
+  .tool-btn {
+    border: 1px solid #c9cfd7; background: #fff; color: var(--ink);
+    border-radius: 8px; padding: 8px 11px; font-size: 13px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+  }
+  .tool-btn.active-warm { background: var(--warm); color: #fff; border-color: var(--warm); }
+  .tool-btn.active-cool { background: var(--cool); color: #fff; border-color: var(--cool); }
+  .tool-btn.active-erase { background: #374151; color: #fff; border-color: #374151; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .dot-warm { background: var(--warm); }
+  .dot-cool { background: var(--cool); }
+  .tool-btn.active-warm .dot, .tool-btn.active-cool .dot { background: #fff; }
+
+  .size-group { display: inline-flex; gap: 4px; margin-left: auto; }
+  .size-btn {
+    border: 1px solid #c9cfd7; background: #fff; border-radius: 6px;
+    padding: 6px 8px; font-size: 12px; cursor: pointer;
+  }
+  .size-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  .canvas-wrap {
+    position: relative; width: 100%; border: 1px solid #cfd5dd; border-radius: 10px;
+    background: #ffffff; overflow: hidden; touch-action: none; user-select: none;
+  }
+  .canvas-labels {
+    display: flex; justify-content: space-around; padding: 6px 0 2px;
+    font-size: 12.5px; font-weight: 600; color: var(--muted);
+    border-bottom: 1px dashed #e5e8ec; background: #fafbfc;
+  }
+  #bsmCanvas {
+    display: block; width: 100%; height: auto; touch-action: none; cursor: crosshair;
+  }
+  .bsm-actions {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-top: 8px; gap: 8px;
+  }
+  .small-btn {
+    border: 1px solid #c9cfd7; background: #fff; color: var(--ink);
+    border-radius: 7px; padding: 6px 10px; font-size: 12.5px; cursor: pointer;
+  }
+  .stat-mini { font-size: 12px; color: var(--muted); }
+
+  /* Chips */
+  .chip-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .chip {
+    border: 1px solid #cfd5dd; background: #fff; border-radius: 16px;
+    padding: 5px 11px; font-size: 12.5px; cursor: pointer; color: var(--ink);
+  }
+  .chip.selected { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  /* Safety alert box */
+  .safety-box {
+    border: 1px solid #d97706; background: #fffbeb; border-radius: 8px;
+    padding: 12px; margin-top: 10px; font-size: 13px; color: #78350f;
+  }
+
+  /* Nav buttons */
+  .nav-row { display: flex; gap: 10px; margin-top: 14px; }
+  .btn-primary, .btn-secondary {
+    flex: 1; padding: 12px 14px; border-radius: 8px; font-size: 15px;
+    font-weight: 600; cursor: pointer; border: 1px solid var(--accent);
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-secondary { background: #fff; color: var(--ink); border-color: #c5cbd3; }
+  .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .hidden { display: none !important; }
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 12px;
+    font-size: 12px; font-weight: 600;
+  }
+  .badge-ok { background: #e6f4ec; color: var(--ok); }
+  .badge-warn { background: #fef3c7; color: var(--warn); }
+  .code-box {
+    width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px; background: #f3f4f6; border: 1px solid #d1d5db;
+    border-radius: 8px; padding: 8px; word-break: break-all; max-height: 92px;
+    overflow-y: auto; margin-top: 6px;
+  }
+  .history-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 0; border-bottom: 1px solid #f0f2f4; font-size: 13px;
+  }
+  .history-item:last-child { border-bottom: none; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>正气冥想 · 身体感觉热图与每日体验记录</h1>
+    <p>浙江大学哲学学院“正气冥想”临床转译混合方法研究专用采集端（约 2–3 分钟完成）</p>
+    <div class="step-bar">
+      <div class="step-pill active" id="pill1">1. 身份节点</div>
+      <div class="step-pill" id="pill2">2. 即时状态</div>
+      <div class="step-pill" id="pill3">3. 身体热图</div>
+      <div class="step-pill" id="pill4">4. 体验安全</div>
+    </div>
+  </div>
+
+  <!-- STEP 1: Identification & Timepoint -->
+  <div class="card" id="step1">
+    <h2>第一步：匿名配对码与测查节点</h2>
+    <div class="field">
+      <label class="lbl" for="pid">匿名追踪编码（必填，全程保持一致）</label>
+      <input type="text" id="pid" placeholder="规则：手机尾号后4位 + 出生月日，例如 83920514" maxlength="16">
+      <div class="hint">本编码仅用于配对您不同时间点的记录，不涉及真实姓名；下次在同一手机打开会自动记住。</div>
+    </div>
+
+    <div class="field">
+      <label class="lbl">您本次参加的班次类型（必选）</label>
+      <div class="radio-grid" id="cohortGrid">
+        <button type="button" class="radio-btn" data-val="A_1day">
+          <strong>A. 仅初级班</strong>
+          <span>1月7日（1天）</span>
+        </button>
+        <button type="button" class="radio-btn" data-val="B_1plus8">
+          <strong>B. 初级+中级连读</strong>
+          <span>1月7日—15日（共9天）</span>
+        </button>
+        <button type="button" class="radio-btn" data-val="C_8day">
+          <strong>C. 仅中级班</strong>
+          <span>1月8日—15日（8天）</span>
+        </button>
+        <button type="button" class="radio-btn" data-val="R_alumni">
+          <strong>D. 往期复训学员</strong>
+          <span>曾参加过往期丹道班</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="lbl" for="timepoint">本次填报时间点（必选）</label>
+      <select id="timepoint">
+        <option value="">请选择当前时间节点</option>
+        <option value="T0_baseline">T0 开班前基线（首次开课前）</option>
+        <option value="D1_AM">中级班 第1天 上午/练前</option>
+        <option value="D1_PM">中级班 第1天 晚间/练后</option>
+        <option value="D2_AM">中级班 第2天 上午/练前</option>
+        <option value="D2_PM">中级班 第2天 晚间/练后</option>
+        <option value="D3_AM">中级班 第3天 上午/练前</option>
+        <option value="D3_PM">中级班 第3天 晚间/练后</option>
+        <option value="D4_AM">中级班 第4天 上午/练前</option>
+        <option value="D4_PM">中级班 第4天 晚间/练后</option>
+        <option value="D5_AM">中级班 第5天 上午/练前</option>
+        <option value="D5_PM">中级班 第5天 晚间/练后</option>
+        <option value="D6_AM">中级班 第6天 上午/练前</option>
+        <option value="D6_PM">中级班 第6天 晚间/练后</option>
+        <option value="D7_AM">中级班 第7天 上午/练前</option>
+        <option value="D7_PM">中级班 第7天 晚间/练后</option>
+        <option value="D8_AM">中级班 第8天 上午/练前</option>
+        <option value="T1_post_1day">T1 初级班结业即刻（1月7日晚）</option>
+        <option value="T1_post_8day">T1 中级班结业即刻（1月15日）</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label class="lbl">
+        <input type="checkbox" id="consentCheck" style="width:auto; margin-right:6px;">
+        我已阅读研究说明，知悉数据仅用于匿名学术科研，自愿参与并可随时退出。
+      </label>
+    </div>
+
+    <div class="nav-row">
+      <button type="button" class="btn-primary" id="toStep2">下一步：即时状态评分</button>
+    </div>
+  </div>
+
+  <!-- STEP 2: EMA 45-second Sliders -->
+  <div class="card hidden" id="step2">
+    <h2>第二步：此时此刻的身心状态（45 秒）</h2>
+    <p class="hint" style="margin-top:-4px; margin-bottom:10px;">请拖动滑块，凭当下最真实的第一感觉打分（0 至 10 分，精确至 0.5 分）。</p>
+
+    <div class="slider-item">
+      <div class="slider-top">
+        <span class="slider-title">1. 躯体安顿感（Somatic Settling）</span>
+        <span class="slider-val" id="val_settling">5.0</span>
+      </div>
+      <input type="range" id="ema_settling" min="0" max="10" step="0.5" value="5">
+      <div class="slider-anchors"><span>0 紧绷、僵硬、浮躁</span><span>10 松沉、安稳、落地</span></div>
+    </div>
+
+    <div class="slider-item">
+      <div class="slider-top">
+        <span class="slider-title">2. 内感受清晰度（Interoceptive Clarity）</span>
+        <span class="slider-val" id="val_intero">5.0</span>
+      </div>
+      <input type="range" id="ema_intero" min="0" max="10" step="0.5" value="5">
+      <div class="slider-anchors"><span>0 麻木、模糊、觉察不到</span><span>10 呼吸与体内感受清晰敏锐</span></div>
+    </div>
+
+    <div class="slider-item">
+      <div class="slider-top">
+        <span class="slider-title">3. 情绪非强制接纳度（Non-Coercive Regulation）</span>
+        <span class="slider-val" id="val_noncoercive">5.0</span>
+      </div>
+      <input type="range" id="ema_noncoercive" min="0" max="10" step="0.5" value="5">
+      <div class="slider-anchors"><span>0 竭力压抑或对抗念头情绪</span><span>10 顺应允许、不强求也不对抗</span></div>
+    </div>
+
+    <div class="slider-item">
+      <div class="slider-top">
+        <span class="slider-title">4. 内在正气与稳固感（Vital Integrity）</span>
+        <span class="slider-val" id="val_zhengqi">5.0</span>
+      </div>
+      <input type="range" id="ema_zhengqi" min="0" max="10" step="0.5" value="5">
+      <div class="slider-anchors"><span>0 虚耗、散乱、缺乏内在支撑</span><span>10 充实、端正、内在安定有边界</span></div>
+    </div>
+
+    <div class="slider-item">
+      <div class="slider-top">
+        <span class="slider-title">5. 此刻焦虑、烦躁或紧张程度</span>
+        <span class="slider-val" id="val_distress">5.0</span>
+      </div>
+      <input type="range" id="ema_distress" min="0" max="10" step="0.5" value="5">
+      <div class="slider-anchors"><span>0 完全平静无紧张</span><span>10 极度焦虑或烦躁</span></div>
+    </div>
+
+    <div class="slider-item" id="sleepSliderWrap">
+      <div class="slider-top">
+        <span class="slider-title">6. 昨晚睡眠的恢复感（醒后精力）</span>
+        <span class="slider-val" id="val_sleep">5.0</span>
+      </div>
+      <input type="range" id="ema_sleep" min="0" max="10" step="0.5" value="5">
+      <div class="slider-anchors"><span>0 极差、整夜难眠或疲惫</span><span>10 极佳、深沉解乏</span></div>
+    </div>
+
+    <div class="slider-item">
+      <div class="slider-top">
+        <span class="slider-title">7. 今日整体健康自评（0–100 标尺）</span>
+        <span class="slider-val" id="val_vas">70</span>
+      </div>
+      <input type="range" id="ema_vas" min="0" max="100" step="1" value="70">
+      <div class="slider-anchors"><span>0 可想象的最差健康</span><span>100 可想象的最好健康</span></div>
+    </div>
+
+    <div class="nav-row">
+      <button type="button" class="btn-secondary" id="backTo1">上一步</button>
+      <button type="button" class="btn-primary" id="toStep3">下一步：绘制身体热图</button>
+    </div>
+  </div>
+
+  <!-- STEP 3: High-Precision Bodily Sensation Mapping (BSM) -->
+  <div class="card hidden" id="step3">
+    <h2>第三步：绘制此刻的身体感觉热图（BSM）</h2>
+    <p class="hint" style="margin-top:-4px; margin-bottom:10px;">
+      请用手指在下方人体正反面轮廓中涂抹您<strong>此时此刻</strong>有明显体感的部位；<strong>反复涂抹同一部位可加深强度</strong>。若某处无明显感觉，请留白。
+    </p>
+
+    <div class="bsm-legend">
+      <div class="legend-box legend-warm">
+        <strong>暖红画笔（正向激活/充盈）</strong><br>
+        温热、舒展、通畅、松沉、聚气或正气充实处
+      </div>
+      <div class="legend-box legend-cool">
+        <strong>冷蓝画笔（紧绷/闷堵/不适）</strong><br>
+        僵硬、发紧、闷堵、沉重、发凉、酸痛或发慌处
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <button type="button" class="tool-btn active-warm" id="btnWarm"><span class="dot dot-warm"></span>暖红（温热/充盈）</button>
+      <button type="button" class="tool-btn" id="btnCool"><span class="dot dot-cool"></span>冷蓝（紧堵/不适）</button>
+      <button type="button" class="tool-btn" id="btnErase">橡皮擦</button>
+      <div class="size-group">
+        <button type="button" class="size-btn" data-r="3.2">细</button>
+        <button type="button" class="size-btn active" data-r="5.0">中</button>
+        <button type="button" class="size-btn" data-r="7.2">粗</button>
+      </div>
+    </div>
+
+    <div class="canvas-wrap">
+      <div class="canvas-labels">
+        <span>正面（Front）</span>
+        <span>背面（Back）</span>
+      </div>
+      <canvas id="bsmCanvas" width="600" height="900"></canvas>
+    </div>
+
+    <div class="bsm-actions">
+      <div>
+        <button type="button" class="small-btn" id="btnUndo">撤销上一步</button>
+        <button type="button" class="small-btn" id="btnClear">清空重画</button>
+      </div>
+      <div class="stat-mini" id="paintStat">已标记体表面积：0.0%</div>
+    </div>
+
+    <div class="field" style="margin-top:14px;">
+      <label class="lbl">最贴近您此刻体感的描述词（可多选，用于内感受-语义分析）</label>
+      <div class="chip-wrap" id="semanticChips">
+        <button type="button" class="chip">温热</button>
+        <button type="button" class="chip">下沉</button>
+        <button type="button" class="chip">松快</button>
+        <button type="button" class="chip">通畅</button>
+        <button type="button" class="chip">充实/有底气</button>
+        <button type="button" class="chip">腹部发热</button>
+        <button type="button" class="chip">呼吸绵长</button>
+        <button type="button" class="chip">头面清亮</button>
+        <button type="button" class="chip">肩颈紧绷</button>
+        <button type="button" class="chip">胸口闷堵</button>
+        <button type="button" class="chip">头部胀痛</button>
+        <button type="button" class="chip">四肢发凉</button>
+        <button type="button" class="chip">局部酸胀</button>
+        <button type="button" class="chip">心慌/浮躁</button>
+        <button type="button" class="chip">无明显特殊体感</button>
+      </div>
+      <input type="text" id="semanticCustom" placeholder="如有其他具体体感词（如“丹田跳动”“后背发紧”），请简短补充" style="margin-top:8px;">
+    </div>
+
+    <div class="nav-row">
+      <button type="button" class="btn-secondary" id="backTo2">上一步</button>
+      <button type="button" class="btn-primary" id="toStep4">下一步：微现象学与安全记录</button>
+    </div>
+  </div>
+
+  <!-- STEP 4: Micro-phenomenological Note & Safety Monitoring -->
+  <div class="card hidden" id="step4">
+    <h2>第四步：微现象学记录与安全性监测</h2>
+
+    <div class="field">
+      <label class="lbl" for="microExp">1. 本次行功/今日最突出的身体或情绪体验是什么？（1–3 句话，越具体越好）</label>
+      <textarea id="microExp" placeholder="例如：刚坐下时胸口很闷、念头不断，十几分钟后呼气放慢，感觉胸口的紧绷往下散到小腹，开始微微发热，也不急着压制念头了。"></textarea>
+    </div>
+
+    <div class="field">
+      <label class="lbl">2. 今日练习过程中或结束后，是否出现任何令人困扰的不适反应？（安全红线监测）</label>
+      <div class="chip-wrap" id="adverseChips">
+        <button type="button" class="chip selected" data-none="1">无不适反应</button>
+        <button type="button" class="chip">焦虑/烦躁反跳加重</button>
+        <button type="button" class="chip">胸闷/气短/气机发堵</button>
+        <button type="button" class="chip">头晕/头胀/耳鸣</button>
+        <button type="button" class="chip">躯体明显疼痛或僵硬</button>
+        <button type="button" class="chip">情绪剧烈翻涌/想哭</button>
+        <button type="button" class="chip">恍惚/解离/不真实感</button>
+        <button type="button" class="chip">既往创伤画面闪回</button>
+        <button type="button" class="chip">失眠加重或噩梦</button>
+      </div>
+    </div>
+
+    <div class="safety-box hidden" id="adverseDetailBox">
+      <strong>安全关护补充信息：</strong>
+      <div class="field" style="margin-top:8px;">
+        <label class="lbl" for="adverseSeverity" style="font-size:13px;">上述不适的困扰程度（1 极轻微 — 5 非常严重）</label>
+        <select id="adverseSeverity">
+          <option value="1">1 — 极轻微，可自行平复</option>
+          <option value="2">2 — 轻度，略感不适但不影响听课与作息</option>
+          <option value="3">3 — 中度，需要暂停静坐或请老师指导调整</option>
+          <option value="4">4 — 较重，明显影响当下情绪或睡眠</option>
+          <option value="5">5 — 严重，强烈痛苦或难以自控（请立即联系带班老师或心理支持人员）</option>
+        </select>
+      </div>
+      <div class="field">
+        <label class="lbl" for="adverseNote" style="font-size:13px;">请简述发生时机与如何缓解（如有）</label>
+        <input type="text" id="adverseNote" placeholder="例如：静坐约30分钟时头胀，起身散步收功10分钟后缓解">
+      </div>
+    </div>
+
+    <div class="field" style="margin-top:12px;">
+      <label class="lbl" for="practiceMins">3. 今日累计正气冥想/实修时长（约多少分钟；若为 T0 开班前填 0）</label>
+      <input type="text" id="practiceMins" inputmode="numeric" placeholder="例如：0、45、120" value="0">
+    </div>
+
+    <div class="nav-row">
+      <button type="button" class="btn-secondary" id="backTo3">上一步</button>
+      <button type="button" class="btn-primary" id="btnSubmit">提交本次记录</button>
+    </div>
+  </div>
+
+  <!-- STEP 5: Submission Receipt & Data Backup -->
+  <div class="card hidden" id="step5">
+    <h2>提交成功 · 科研数据回执</h2>
+    <p id="uploadStatusLine"><span class="badge badge-ok">已保存</span> 本次身体热图与体验数据已完成结构化打包。</p>
+
+    <div id="roiSummary" style="background:#f9fafb; border:1px solid #e5e7eb; border-radius:8px; padding:10px 12px; font-size:13px; margin:10px 0;"></div>
+
+    <div class="nav-row" style="margin-top:10px;">
+      <button type="button" class="btn-primary" id="btnCopyCode">一键复制数据包文本</button>
+      <button type="button" class="btn-secondary" id="btnDownloadJson">下载 JSON 备份</button>
+    </div>
+    <div class="nav-row" style="margin-top:8px;">
+      <button type="button" class="btn-secondary" id="btnDownloadPng">保存热图 PNG</button>
+      <button type="button" class="btn-secondary" id="btnNewEntry">填报下一时间点</button>
+    </div>
+
+    <div class="field" style="margin-top:12px;">
+      <label class="lbl" style="font-size:12.5px; color:var(--muted);">离线兜底数据包（若未配置云端接口，可点上方按钮复制后直接发给助教或粘入问卷星）：</label>
+      <div class="code-box" id="payloadPreview"></div>
+    </div>
+
+    <div class="field" style="margin-top:12px;">
+      <label class="lbl" style="font-size:13px;">本机已缓存的提交记录（防断网丢失）</label>
+      <div id="historyList"></div>
+      <button type="button" class="small-btn" id="btnExportAllLocal" style="margin-top:8px;">导出本机全部历史记录（JSONL）</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  "use strict";
+
+  // =========================================================================
+  // 部署配置区：
+  // 1) 若使用配套 server_collector.py 同源托管，保留 "/api/submit" 即可自动回传云端/本地服务器。
+  // 2) 若纯静态托管在外部页面且对接自建 Webhook（如飞书/Supabase/服务器），改成完整 URL。
+  // 3) 若离线单文件使用，系统将自动保存在浏览器 localStorage 并提供一键复制/下载兜底。
+  // =========================================================================
+  // 支持 3 种收数方式自动识别：
+  // 1) 在此处直接填入飞书多维表格 Webhook 地址（例如 "https://www.feishu.cn/flow/api/trigger-webhook/xxxx"）
+  // 2) 或直接在二维码网址后加参数 ?webhook=https://你的Webhook地址（无需改代码）
+  // 3) 若部署在自带后端的 server_collector.py 上，将 USE_SAME_ORIGIN_API 改为 true
+  const DEFAULT_WEBHOOK_URL = "";
+  const USE_SAME_ORIGIN_API = false;
+  const _params = new URLSearchParams(location.search);
+  const WEBHOOK_URL = (_params.get("webhook") || DEFAULT_WEBHOOK_URL || (USE_SAME_ORIGIN_API ? "/api/submit" : "")).trim();
+
+  // Standard logical grid for scientific pixel-level statistics (shared with Python script)
+  // Front half: x in [0..59], Back half: x in [60..119], y in [0..179]
+  const GRID_W = 120;
+  const GRID_H = 180;
+  const SCALE = 5; // 600 x 900 canvas
+  const MAX_INTENSITY = 5.0;
+
+  // 8 Anatomical ROI definitions in normalized single-body coordinates (u in [0..60), y in [0..180))
+  // Matches Daoist/TCM & somatic medicine regions (Upper/Middle/Lower Jiao + Back + Limbs)
+  function classifyROI(x, y) {
+    const isBack = x >= 60;
+    const u = isBack ? (x - 60) : x; // 0..59, centerline = 30
+    const dx = Math.abs(u - 30);
+    if (y < 29) return "head_face";
+    if (y < 43) return "neck_shoulders";
+    // Arms (lateral to torso)
+    if (y >= 43 && y < 112 && dx > 12.2) return "limbs";
+    if (y >= 106) return "limbs";
+    if (!isBack) {
+      if (y < 69) return "chest_upper_jiao";
+      if (y < 86) return "epigastrium_middle_jiao";
+      return "lower_abdomen_dantian";
+    } else {
+      if (y < 74) return "upper_back";
+      return "lower_back_lumbar";
+    }
+  }
+
+  // Construct anatomical silhouette path in 60x180 coordinate space (centered at u = 30)
+  function traceSingleBodyPath(ctx, offsetX, scale) {
+    const px = (u) => (offsetX + u) * scale;
+    const py = (y) => y * scale;
+    // Head
+    ctx.moveTo(px(30) + 8.0 * scale, py(16));
+    ctx.ellipse(px(30), py(16), 8.0 * scale, 10.5 * scale, 0, 0, Math.PI * 2);
+
+    // Torso + Limbs continuous symmetrical silhouette
+    const rightSide = [
+      [33.8, 25.5], [34.2, 31.5], [38.5, 34.5], [45.0, 37.5],
+      [48.5, 43.0], [51.0, 58.0], [53.2, 74.0], [54.6, 89.0],
+      [55.6, 98.5], [53.2, 103.5], [50.4, 102.5], [48.8, 94.0],
+      [46.8, 77.0], [44.2, 60.0], [42.0, 50.5], [41.2, 57.0],
+      [40.2, 71.0], [39.5, 81.5], [41.6, 94.0], [41.8, 106.5],
+      [40.2, 128.0], [39.0, 149.0], [38.2, 166.5], [40.4, 173.5],
+      [37.2, 175.5], [33.2, 174.0], [33.0, 166.0], [32.6, 146.0],
+      [32.0, 123.0], [30.8, 107.0], [30.0, 105.5]
+    ];
+    ctx.moveTo(px(26.2), py(25.5));
+    // Left side is mirror of rightSide in reverse from top to crotch
+    for (let i = 0; i < rightSide.length; i++) {
+      const [u, y] = rightSide[i];
+      ctx.lineTo(px(u), py(y));
+    }
+    for (let i = rightSide.length - 2; i >= 0; i--) {
+      const [u, y] = rightSide[i];
+      ctx.lineTo(px(60 - u), py(y));
+    }
+    ctx.closePath();
+  }
+
+  // Precompute binary bodyMask (GRID_W * GRID_H) using offscreen 1:1 logical canvas
+  const maskCanvas = document.createElement("canvas");
+  maskCanvas.width = GRID_W;
+  maskCanvas.height = GRID_H;
+  const maskCtx = maskCanvas.getContext("2d");
+  maskCtx.fillStyle = "#000";
+  maskCtx.beginPath();
+  traceSingleBodyPath(maskCtx, 0, 1);
+  traceSingleBodyPath(maskCtx, 60, 1);
+  maskCtx.fill();
+  const maskImg = maskCtx.getImageData(0, 0, GRID_W, GRID_H).data;
+  const bodyMask = new Uint8Array(GRID_W * GRID_H);
+  let totalBodyPixels = 0;
+  for (let i = 0; i < GRID_W * GRID_H; i++) {
+    if (maskImg[i * 4 + 3] > 127) {
+      bodyMask[i] = 1;
+      totalBodyPixels++;
+    }
+  }
+
+  // Heat grid: float values in [-MAX_INTENSITY, +MAX_INTENSITY]
+  let heatGrid = new Float32Array(GRID_W * GRID_H);
+  const undoStack = [];
+  const MAX_UNDO = 25;
+
+  // Painting state
+  let currentTool = "warm"; // "warm" | "cool" | "erase"
+  let brushRadius = 5.0; // in logical grid pixels
+  let isDrawing = false;
+  let lastPt = null;
+  let strokeSnapshot = null;
+
+  const canvas = document.getElementById("bsmCanvas");
+  const ctx = canvas.getContext("2d");
+
+  // Offscreen grid render canvas for crisp heatmap blitting
+  const heatCanvas = document.createElement("canvas");
+  heatCanvas.width = GRID_W;
+  heatCanvas.height = GRID_H;
+  const heatCtx = heatCanvas.getContext("2d");
+
+  function drawAnatomicalGuides() {
+    ctx.save();
+    // Subtle center divider between front and back
+    ctx.strokeStyle = "#e5e7eb";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([6, 6]);
+    ctx.beginPath();
+    ctx.moveTo(60 * SCALE, 8 * SCALE);
+    ctx.lineTo(60 * SCALE, 176 * SCALE);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Very light anatomical landmark lines (navel / diaphragm / lumbar cue) inside silhouettes
+    ctx.strokeStyle = "rgba(107, 114, 128, 0.25)";
+    ctx.lineWidth = 1;
+    // Front landmarks: sternum line, navel dot, dantian subtle ring
+    ctx.beginPath();
+    ctx.moveTo(22 * SCALE, 69 * SCALE); ctx.lineTo(38 * SCALE, 69 * SCALE); // diaphragm
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(30 * SCALE, 84 * SCALE, 2.2, 0, Math.PI * 2); // navel reference
+    ctx.fillStyle = "rgba(107,114,128,0.45)";
+    ctx.fill();
+    // Back spine line
+    ctx.beginPath();
+    ctx.moveTo(90 * SCALE, 33 * SCALE); ctx.lineTo(90 * SCALE, 98 * SCALE);
+    ctx.stroke();
+
+    // Crisp body outlines with seamless chin-to-neck junction
+    ctx.strokeStyle = "#2b3036";
+    ctx.lineWidth = 2.0;
+    [0, 60].forEach((offsetX) => {
+      const px = (u) => (offsetX + u) * SCALE;
+      const py = (y) => y * SCALE;
+      // Head arc excluding bottom neck attachment
+      ctx.beginPath();
+      ctx.ellipse(px(30), py(16), 8.0 * SCALE, 10.5 * SCALE, 0, 0.62 * Math.PI, 2.38 * Math.PI);
+      ctx.stroke();
+
+      // Open torso + limbs outline from right neck around to left neck
+      const rightSide = [
+        [33.8, 25.5], [34.2, 31.5], [38.5, 34.5], [45.0, 37.5],
+        [48.5, 43.0], [51.0, 58.0], [53.2, 74.0], [54.6, 89.0],
+        [55.6, 98.5], [53.2, 103.5], [50.4, 102.5], [48.8, 94.0],
+        [46.8, 77.0], [44.2, 60.0], [42.0, 50.5], [41.2, 57.0],
+        [40.2, 71.0], [39.5, 81.5], [41.6, 94.0], [41.8, 106.5],
+        [40.2, 128.0], [39.0, 149.0], [38.2, 166.5], [40.4, 173.5],
+        [37.2, 175.5], [33.2, 174.0], [33.0, 166.0], [32.6, 146.0],
+        [32.0, 123.0], [30.8, 107.0], [30.0, 105.5]
+      ];
+      ctx.beginPath();
+      ctx.moveTo(px(rightSide[0][0]), py(rightSide[0][1]));
+      for (let i = 1; i < rightSide.length; i++) {
+        ctx.lineTo(px(rightSide[i][0]), py(rightSide[i][1]));
+      }
+      for (let i = rightSide.length - 2; i >= 0; i--) {
+        ctx.lineTo(px(60 - rightSide[i][0]), py(rightSide[i][1]));
+      }
+      ctx.stroke();
+    });
+    ctx.restore();
+  }
+
+  function renderCanvas() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Fill body silhouettes with clean light neutral base
+    ctx.save();
+    ctx.fillStyle = "#f9fafb";
+    ctx.beginPath();
+    traceSingleBodyPath(ctx, 0, SCALE);
+    traceSingleBodyPath(ctx, 60, SCALE);
+    ctx.fill();
+    ctx.restore();
+
+    // Render heatmap pixels
+    const img = heatCtx.createImageData(GRID_W, GRID_H);
+    const d = img.data;
+    let markedCount = 0;
+    for (let i = 0; i < GRID_W * GRID_H; i++) {
+      if (!bodyMask[i]) continue;
+      const v = heatGrid[i];
+      const av = Math.abs(v);
+      if (av < 0.08) continue;
+      markedCount++;
+      const t = Math.min(1, av / MAX_INTENSITY);
+      const idx = i * 4;
+      if (v > 0) {
+        // Warm activation gradient: light amber-coral -> deep vermilion red
+        d[idx] = Math.round(248 - 31 * t);
+        d[idx + 1] = Math.round(168 - 132 * t);
+        d[idx + 2] = Math.round(120 - 102 * t);
+        d[idx + 3] = Math.round(70 + 175 * Math.pow(t, 0.72));
+      } else {
+        // Cool tension/blockage gradient: light sky -> deep cobalt blue
+        d[idx] = Math.round(135 - 110 * t);
+        d[idx + 1] = Math.round(188 - 105 * t);
+        d[idx + 2] = Math.round(245 - 60 * t);
+        d[idx + 3] = Math.round(70 + 175 * Math.pow(t, 0.72));
+      }
+    }
+    heatCtx.putImageData(img, 0, 0);
+
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(heatCanvas, 0, 0, canvas.width, canvas.height);
+    ctx.restore();
+
+    drawAnatomicalGuides();
+
+    const pct = ((markedCount / totalBodyPixels) * 100).toFixed(1);
+    document.getElementById("paintStat").textContent = "已标记体表面积：" + pct + "%";
+  }
+
+  function applyDab(gx, gy) {
+    const r = brushRadius;
+    const x0 = Math.max(0, Math.floor(gx - r));
+    const x1 = Math.min(GRID_W - 1, Math.ceil(gx + r));
+    const y0 = Math.max(0, Math.floor(gy - r));
+    const y1 = Math.min(GRID_H - 1, Math.ceil(gy + r));
+    const sigma2 = (r * 0.55) * (r * 0.55);
+    const deltaScale = 0.52;
+
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) {
+        const idx = y * GRID_W + x;
+        if (!bodyMask[idx]) continue;
+        const dx = x - gx;
+        const dy = y - gy;
+        const dist2 = dx * dx + dy * dy;
+        if (dist2 > r * r) continue;
+        const w = Math.exp(-dist2 / (2 * sigma2));
+        if (currentTool === "warm") {
+          heatGrid[idx] = Math.min(MAX_INTENSITY, heatGrid[idx] + deltaScale * w);
+        } else if (currentTool === "cool") {
+          heatGrid[idx] = Math.max(-MAX_INTENSITY, heatGrid[idx] - deltaScale * w);
+        } else {
+          // Erase smoothly toward 0
+          heatGrid[idx] = heatGrid[idx] * (1 - 0.7 * w);
+          if (Math.abs(heatGrid[idx]) < 0.05) heatGrid[idx] = 0;
+        }
+      }
+    }
+  }
+
+  function getGridPoint(evt) {
+    const rect = canvas.getBoundingClientRect();
+    const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+    const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+    const gx = ((clientX - rect.left) / rect.width) * GRID_W;
+    const gy = ((clientY - rect.top) / rect.height) * GRID_H;
+    return { x: gx, y: gy };
+  }
+
+  function startStroke(evt) {
+    evt.preventDefault();
+    isDrawing = true;
+    strokeSnapshot = new Float32Array(heatGrid);
+    const pt = getGridPoint(evt);
+    lastPt = pt;
+    applyDab(pt.x, pt.y);
+    renderCanvas();
+  }
+
+  function moveStroke(evt) {
+    if (!isDrawing) return;
+    evt.preventDefault();
+    const pt = getGridPoint(evt);
+    const dist = Math.hypot(pt.x - lastPt.x, pt.y - lastPt.y);
+    const steps = Math.max(1, Math.ceil(dist / 1.4));
+    for (let s = 1; s <= steps; s++) {
+      const ix = lastPt.x + ((pt.x - lastPt.x) * s) / steps;
+      const iy = lastPt.y + ((pt.y - lastPt.y) * s) / steps;
+      applyDab(ix, iy);
+    }
+    lastPt = pt;
+    renderCanvas();
+  }
+
+  function endStroke() {
+    if (!isDrawing) return;
+    isDrawing = false;
+    lastPt = null;
+    if (strokeSnapshot) {
+      undoStack.push(strokeSnapshot);
+      if (undoStack.length > MAX_UNDO) undoStack.shift();
+      strokeSnapshot = null;
+    }
+  }
+
+  canvas.addEventListener("pointerdown", startStroke);
+  canvas.addEventListener("pointermove", moveStroke);
+  window.addEventListener("pointerup", endStroke);
+  window.addEventListener("pointercancel", endStroke);
+
+  // Toolbar controls
+  function setTool(t) {
+    currentTool = t;
+    document.getElementById("btnWarm").className = "tool-btn" + (t === "warm" ? " active-warm" : "");
+    document.getElementById("btnCool").className = "tool-btn" + (t === "cool" ? " active-cool" : "");
+    document.getElementById("btnErase").className = "tool-btn" + (t === "erase" ? " active-erase" : "");
+  }
+  document.getElementById("btnWarm").onclick = () => setTool("warm");
+  document.getElementById("btnCool").onclick = () => setTool("cool");
+  document.getElementById("btnErase").onclick = () => setTool("erase");
+
+  document.querySelectorAll(".size-btn").forEach((btn) => {
+    btn.onclick = () => {
+      document.querySelectorAll(".size-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      brushRadius = parseFloat(btn.dataset.r);
+    };
+  });
+
+  document.getElementById("btnUndo").onclick = () => {
+    if (undoStack.length > 0) {
+      heatGrid = undoStack.pop();
+      renderCanvas();
+    }
+  };
+  document.getElementById("btnClear").onclick = () => {
+    undoStack.push(new Float32Array(heatGrid));
+    heatGrid.fill(0);
+    renderCanvas();
+  };
+
+  // Compute 8-ROI structured summary + sparse non-zero pixel list for compact JSON storage
+  function extractBSMData() {
+    const roiAcc = {};
+    const roiNames = [
+      "head_face", "neck_shoulders", "chest_upper_jiao", "epigastrium_middle_jiao",
+      "lower_abdomen_dantian", "upper_back", "lower_back_lumbar", "limbs"
+    ];
+    roiNames.forEach((n) => {
+      roiAcc[n] = { n_pix: 0, warm_sum: 0, cool_sum: 0, net_sum: 0, active_pix: 0 };
+    });
+    const sparse = []; // [x, y, round(val*10)] for lossless pixel reconstruction in Python
+
+    for (let y = 0; y < GRID_H; y++) {
+      for (let x = 0; x < GRID_W; x++) {
+        const idx = y * GRID_W + x;
+        if (!bodyMask[idx]) continue;
+        const r = classifyROI(x, y);
+        roiAcc[r].n_pix++;
+        const v = heatGrid[idx];
+        if (Math.abs(v) >= 0.1) {
+          roiAcc[r].active_pix++;
+          if (v > 0) roiAcc[r].warm_sum += v;
+          else roiAcc[r].cool_sum += Math.abs(v);
+          roiAcc[r].net_sum += v;
+          sparse.push([x, y, Math.round(v * 10)]);
+        }
+      }
+    }
+
+    const roiMetrics = {};
+    roiNames.forEach((n) => {
+      const a = roiAcc[n];
+      const denom = Math.max(1, a.n_pix);
+      roiMetrics[n] = {
+        warm_mean: +(a.warm_sum / denom).toFixed(4),
+        cool_mean: +(a.cool_sum / denom).toFixed(4),
+        net_mean: +(a.net_sum / denom).toFixed(4),
+        coverage_pct: +((a.active_pix / denom) * 100).toFixed(2)
+      };
+    });
+
+    // Zhengqi Somatic Settling Index = Lower Abdomen/Dantian net - (Head + Chest) net
+    const upperNet = (roiMetrics.head_face.net_mean + roiMetrics.chest_upper_jiao.net_mean) / 2;
+    const settlingIndex = +(roiMetrics.lower_abdomen_dantian.net_mean - upperNet).toFixed(4);
+
+    return {
+      grid_w: GRID_W,
+      grid_h: GRID_H,
+      max_intensity: MAX_INTENSITY,
+      nonzero_count: sparse.length,
+      total_body_pixels: totalBodyPixels,
+      coverage_pct: +((sparse.length / totalBodyPixels) * 100).toFixed(2),
+      somatic_settling_index: settlingIndex,
+      roi_metrics: roiMetrics,
+      sparse_pixels: sparse
+    };
+  }
+
+  // Step navigation & form bindings
+  let selectedCohort = "";
+  const STORAGE_PROFILE = "zhengqi_bsm_profile_v1";
+  const STORAGE_RECORDS = "zhengqi_bsm_records_v1";
+
+  // Restore saved participant profile
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_PROFILE) || "null");
+    if (saved) {
+      if (saved.pid) document.getElementById("pid").value = saved.pid;
+      if (saved.cohort) {
+        selectedCohort = saved.cohort;
+        document.querySelectorAll("#cohortGrid .radio-btn").forEach((b) => {
+          if (b.dataset.val === selectedCohort) b.classList.add("selected");
+        });
+      }
+      if (saved.consent) document.getElementById("consentCheck").checked = true;
+    }
+  } catch (e) {}
+
+  document.querySelectorAll("#cohortGrid .radio-btn").forEach((btn) => {
+    btn.onclick = () => {
+      document.querySelectorAll("#cohortGrid .radio-btn").forEach((b) => b.classList.remove("selected"));
+      btn.classList.add("selected");
+      selectedCohort = btn.dataset.val;
+    };
+  });
+
+  // Slider live display
+  [
+    ["ema_settling", "val_settling", 1],
+    ["ema_intero", "val_intero", 1],
+    ["ema_noncoercive", "val_noncoercive", 1],
+    ["ema_zhengqi", "val_zhengqi", 1],
+    ["ema_distress", "val_distress", 1],
+    ["ema_sleep", "val_sleep", 1],
+    ["ema_vas", "val_vas", 0]
+  ].forEach(([id, outId, dec]) => {
+    const el = document.getElementById(id);
+    const out = document.getElementById(outId);
+    el.oninput = () => { out.textContent = Number(el.value).toFixed(dec); };
+  });
+
+  // Semantic chips
+  document.querySelectorAll("#semanticChips .chip").forEach((ch) => {
+    ch.onclick = () => ch.classList.toggle("selected");
+  });
+
+  // Adverse event chips logic
+  const adverseChips = Array.from(document.querySelectorAll("#adverseChips .chip"));
+  const noneChip = adverseChips.find((c) => c.dataset.none === "1");
+  adverseChips.forEach((ch) => {
+    ch.onclick = () => {
+      if (ch === noneChip) {
+        adverseChips.forEach((c) => c.classList.remove("selected"));
+        noneChip.classList.add("selected");
+      } else {
+        noneChip.classList.remove("selected");
+        ch.classList.toggle("selected");
+        if (!adverseChips.some((c) => c.classList.contains("selected"))) {
+          noneChip.classList.add("selected");
+        }
+      }
+      const hasAdv = !noneChip.classList.contains("selected");
+      document.getElementById("adverseDetailBox").classList.toggle("hidden", !hasAdv);
+    };
+  });
+
+  function showStep(n) {
+    [1, 2, 3, 4, 5].forEach((i) => {
+      document.getElementById("step" + i).classList.toggle("hidden", i !== n);
+    });
+    [1, 2, 3, 4].forEach((i) => {
+      const p = document.getElementById("pill" + i);
+      p.classList.remove("active", "done");
+      if (i < n) p.classList.add("done");
+      else if (i === n) p.classList.add("active");
+    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (n === 3) renderCanvas();
+  }
+
+  document.getElementById("toStep2").onclick = () => {
+    const pid = document.getElementById("pid").value.trim();
+    const tp = document.getElementById("timepoint").value;
+    const okConsent = document.getElementById("consentCheck").checked;
+    if (!pid || pid.length < 4) { alert("请先填写您的匿名追踪编码（至少 4 位字符）。"); return; }
+    if (!selectedCohort) { alert("请选择您参加的班次类型。"); return; }
+    if (!tp) { alert("请选择本次填报的时间节点。"); return; }
+    if (!okConsent) { alert("请勾选知情同意复选框后继续。"); return; }
+
+    try {
+      localStorage.setItem(STORAGE_PROFILE, JSON.stringify({ pid, cohort: selectedCohort, consent: true }));
+    } catch (e) {}
+
+    // Show sleep recovery item for T0, AM check-ins, and T1; hide for evening check-ins to reduce burden
+    const isPM = tp.endsWith("_PM");
+    document.getElementById("sleepSliderWrap").classList.toggle("hidden", isPM);
+    showStep(2);
+  };
+  document.getElementById("backTo1").onclick = () => showStep(1);
+  document.getElementById("toStep3").onclick = () => showStep(3);
+  document.getElementById("backTo2").onclick = () => showStep(2);
+  document.getElementById("toStep4").onclick = () => showStep(4);
+  document.getElementById("backTo3").onclick = () => showStep(3);
+
+  let latestPayload = null;
+
+  function renderHistory() {
+    const listEl = document.getElementById("historyList");
+    let recs = [];
+    try { recs = JSON.parse(localStorage.getItem(STORAGE_RECORDS) || "[]"); } catch (e) {}
+    if (!recs.length) {
+      listEl.innerHTML = '<div class="hint">暂无本地缓存记录。</div>';
+      return;
+    }
+    listEl.innerHTML = recs.slice().reverse().map((r) => `
+      <div class="history-item">
+        <span><strong>${r.participant_id}</strong> · ${r.timepoint}</span>
+        <span class="hint">${r.submitted_at.slice(5, 16).replace("T", " ")}</span>
+      </div>
+    `).join("");
+  }
+
+  document.getElementById("btnSubmit").onclick = async () => {
+    const pid = document.getElementById("pid").value.trim();
+    const tp = document.getElementById("timepoint").value;
+    const isPM = tp.endsWith("_PM");
+
+    const semanticSelected = Array.from(document.querySelectorAll("#semanticChips .chip.selected"))
+      .map((c) => c.textContent.trim());
+    const semanticCustom = document.getElementById("semanticCustom").value.trim();
+
+    const adverseSelected = Array.from(document.querySelectorAll("#adverseChips .chip.selected"))
+      .map((c) => c.textContent.trim());
+    const hasAdverse = !noneChip.classList.contains("selected");
+
+    const bsm = extractBSMData();
+    const record = {
+      schema_version: "zhengqi_bsm_ema_v1.0",
+      record_id: pid + "_" + tp + "_" + Date.now(),
+      submitted_at: new Date().toISOString(),
+      participant_id: pid,
+      cohort: selectedCohort,
+      timepoint: tp,
+      ema: {
+        somatic_settling: Number(document.getElementById("ema_settling").value),
+        interoceptive_clarity: Number(document.getElementById("ema_intero").value),
+        non_coercive_regulation: Number(document.getElementById("ema_noncoercive").value),
+        vital_integrity_zhengqi: Number(document.getElementById("ema_zhengqi").value),
+        acute_distress: Number(document.getElementById("ema_distress").value),
+        sleep_restoration: isPM ? null : Number(document.getElementById("ema_sleep").value),
+        eq_vas_today: Number(document.getElementById("ema_vas").value),
+        practice_minutes_today: Number(document.getElementById("practiceMins").value) || 0
+      },
+      semantic_descriptors: {
+        tags: semanticSelected,
+        custom_text: semanticCustom
+      },
+      micro_phenomenology_note: document.getElementById("microExp").value.trim(),
+      adverse_events: {
+        any_adverse: hasAdverse,
+        types: hasAdverse ? adverseSelected : [],
+        severity_1_to_5: hasAdverse ? Number(document.getElementById("adverseSeverity").value) : 0,
+        note: hasAdverse ? document.getElementById("adverseNote").value.trim() : ""
+      },
+      bsm: bsm
+    };
+
+    latestPayload = record;
+
+    // 1. Always save locally first (zero data loss)
+    try {
+      const existing = JSON.parse(localStorage.getItem(STORAGE_RECORDS) || "[]");
+      existing.push(record);
+      localStorage.setItem(STORAGE_RECORDS, JSON.stringify(existing));
+    } catch (e) {}
+
+    const compactText = "ZQDATA_V1:" + btoa(unescape(encodeURIComponent(JSON.stringify(record))));
+    const rmFlat = bsm.roi_metrics;
+    // 飞书多维表格 / 通用 Webhook 友好的扁平化科研载荷（既可在表格直读全部指标，又含无损像素编码）
+    const webhookPayload = {
+      record_id: record.record_id,
+      submitted_at: record.submitted_at,
+      participant_id: record.participant_id,
+      cohort: record.cohort,
+      timepoint: record.timepoint,
+      somatic_settling: record.ema.somatic_settling,
+      interoceptive_clarity: record.ema.interoceptive_clarity,
+      non_coercive_regulation: record.ema.non_coercive_regulation,
+      vital_integrity_zhengqi: record.ema.vital_integrity_zhengqi,
+      acute_distress: record.ema.acute_distress,
+      sleep_restoration: record.ema.sleep_restoration === null ? "" : record.ema.sleep_restoration,
+      eq_vas_today: record.ema.eq_vas_today,
+      practice_minutes_today: record.ema.practice_minutes_today,
+      bsm_coverage_pct: bsm.coverage_pct,
+      somatic_settling_index: bsm.somatic_settling_index,
+      roi_head_face_net: rmFlat.head_face.net_mean,
+      roi_neck_shoulders_net: rmFlat.neck_shoulders.net_mean,
+      roi_chest_upper_jiao_net: rmFlat.chest_upper_jiao.net_mean,
+      roi_epigastrium_net: rmFlat.epigastrium_middle_jiao.net_mean,
+      roi_lower_abdomen_dantian_net: rmFlat.lower_abdomen_dantian.net_mean,
+      roi_upper_back_net: rmFlat.upper_back.net_mean,
+      roi_lower_back_lumbar_net: rmFlat.lower_back_lumbar.net_mean,
+      roi_limbs_net: rmFlat.limbs.net_mean,
+      semantic_tags: semanticSelected.join("|"),
+      semantic_custom: semanticCustom,
+      micro_phenomenology_note: record.micro_phenomenology_note,
+      any_adverse: hasAdverse ? "是" : "否",
+      adverse_severity: record.adverse_events.severity_1_to_5,
+      adverse_types: record.adverse_events.types.join("|"),
+      adverse_note: record.adverse_events.note,
+      compact_bsm_payload: compactText
+    };
+
+    // 2. Attempt webhook upload if configured (supports Feishu Bitable / Supabase / Custom API)
+    const statusLine = document.getElementById("uploadStatusLine");
+    if (WEBHOOK_URL) {
+      statusLine.innerHTML = '<span class="badge badge-warn">同步中</span> 正在自动写入课题组飞书/云端数据库...';
+      try {
+        const isFeishu = /feishu\.cn|larksuite\.com/i.test(WEBHOOK_URL);
+        if (isFeishu) {
+          // Feishu trigger-webhook accepts POST without custom CORS preflight when using text/plain or no-cors
+          await fetch(WEBHOOK_URL, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify(webhookPayload)
+          });
+          statusLine.innerHTML = '<span class="badge badge-ok">已自动推送至飞书表格</span> 您的本次身体热图与体验记录已发送，同时已在本机留存备份！';
+        } else {
+          const resp = await fetch(WEBHOOK_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(USE_SAME_ORIGIN_API ? record : webhookPayload)
+          });
+          if (resp.ok) {
+            statusLine.innerHTML = '<span class="badge badge-ok">已同步至云端</span> 您的本次身体热图与体验数据已安全入库，感谢配合！';
+          } else {
+            throw new Error("HTTP " + resp.status);
+          }
+        }
+      } catch (err) {
+        statusLine.innerHTML = '<span class="badge badge-warn">已存本机</span> 云端接口暂时不可达，请点下方“一键复制数据包文本”粘贴至问卷星或发给助教。';
+      }
+    } else {
+      statusLine.innerHTML = '<span class="badge badge-ok">数据已生成并缓存在本机</span> 请点击下方“一键复制数据包文本”粘贴至问卷星（或在链接绑定飞书 Webhook 实现免复制自动入表）。';
+    }
+
+    // Show quick ROI feedback
+    const rm = bsm.roi_metrics;
+    document.getElementById("roiSummary").innerHTML =
+      `<strong>本次记录摘要（${pid} · ${tp}）</strong><br>` +
+      `体表标记覆盖率：${bsm.coverage_pct}% ｜ 躯体安顿感：${record.ema.somatic_settling}/10 ｜ 内在正气感：${record.ema.vital_integrity_zhengqi}/10<br>` +
+      `区域净值（+温热充盈 / -紧绷不适）：头面 ${rm.head_face.net_mean} ｜ 胸膈 ${rm.chest_upper_jiao.net_mean} ｜ 下腹丹田 ${rm.lower_abdomen_dantian.net_mean} ｜ 沉降指数 ${bsm.somatic_settling_index}` +
+      (hasAdverse && record.adverse_events.severity_1_to_5 >= 4
+        ? '<div style="margin-top:6px; color:#b45309; font-weight:600;">安全提示：您标注了较强不适反应，建议课间主动与带班老师或心理支持人员沟通调整。</div>'
+        : '');
+
+    document.getElementById("payloadPreview").textContent = compactText;
+    renderHistory();
+    showStep(5);
+  };
+
+  document.getElementById("btnCopyCode").onclick = async () => {
+    const txt = document.getElementById("payloadPreview").textContent;
+    try {
+      await navigator.clipboard.writeText(txt);
+      alert("已复制完整数据包文本，可直接粘贴至微信或问卷星。");
+    } catch (e) {
+      const ta = document.createElement("textarea");
+      ta.value = txt; document.body.appendChild(ta); ta.select();
+      document.execCommand("copy"); document.body.removeChild(ta);
+      alert("已复制数据包文本。");
+    }
+  };
+
+  document.getElementById("btnDownloadJson").onclick = () => {
+    if (!latestPayload) return;
+    const blob = new Blob([JSON.stringify(latestPayload, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${latestPayload.participant_id}_${latestPayload.timepoint}.json`;
+    a.click();
+  };
+
+  document.getElementById("btnDownloadPng").onclick = () => {
+    if (!latestPayload) return;
+    const a = document.createElement("a");
+    a.href = canvas.toDataURL("image/png");
+    a.download = `${latestPayload.participant_id}_${latestPayload.timepoint}_bsm.png`;
+    a.click();
+  };
+
+  document.getElementById("btnExportAllLocal").onclick = () => {
+    let recs = [];
+    try { recs = JSON.parse(localStorage.getItem(STORAGE_RECORDS) || "[]"); } catch (e) {}
+    const lines = recs.map((r) => JSON.stringify(r)).join("\n");
+    const blob = new Blob([lines], { type: "application/x-ndjson" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `zhengqi_local_backup_${Date.now()}.jsonl`;
+    a.click();
+  };
+
+  document.getElementById("btnNewEntry").onclick = () => {
+    heatGrid.fill(0);
+    undoStack.length = 0;
+    document.getElementById("microExp").value = "";
+    document.getElementById("semanticCustom").value = "";
+    document.querySelectorAll("#semanticChips .chip").forEach((c) => c.classList.remove("selected"));
+    adverseChips.forEach((c) => c.classList.remove("selected"));
+    noneChip.classList.add("selected");
+    document.getElementById("adverseDetailBox").classList.add("hidden");
+    showStep(1);
+  };
+
+  renderCanvas();
+})();
+</script>
+</body>
+</html>
